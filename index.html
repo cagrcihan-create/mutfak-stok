@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mutfak Stok</title>
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
-<link rel="icon" type="image/png" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-stok-180.png">
+<link rel="icon" type="image/png" href="icon-stok-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mutfak Stok">
@@ -222,7 +222,7 @@ button.tile:hover{border-color:var(--muted)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
-const APP_VERSION = "2026-12-18-3";
+const APP_VERSION = "2026-12-18-4";
 /* ---------- BAĞIMSIZ SÜRÜM: Supabase üzerinden çalışan "claude.use" katmanı ---------- */
 window.SB_STANDALONE = true;
 const SB_URL = "https://sxgwvubmdbworuyknipa.supabase.co";
@@ -313,7 +313,7 @@ function sbLoginView(msg, mode) {
   const v = document.getElementById("view"); document.getElementById("role").textContent = "Giriş";
   const rec = mode === "recover";
   v.innerHTML = `<div class="card" style="max-width:420px;margin:24px auto;padding:20px">
-    <img src="icon-192.png" alt="" style="width:72px;height:72px;border-radius:16px;display:block;margin:0 auto 12px">
+    <img src="icon-stok-192.png" alt="" style="width:72px;height:72px;border-radius:16px;display:block;margin:0 auto 12px">
     <h2 style="text-align:center;margin:0 0 4px">${rec ? "Yeni şifre belirle" : "Mutfak Stok"}</h2>
     <p class="muted small" style="text-align:center;margin:0 0 14px">${rec ? "Yeni şifrenizi yazın." : "Kontrol Listesi'ne girdiğiniz e-posta ve şifreyle girin. Bir kez girince bu telefonda açık kalır."}</p>
     ${msg ? `<div class="notice ${/gönderildi|güncellendi/.test(msg) ? "info" : "bad"}" style="margin-bottom:10px">${msg}</div>` : ""}
