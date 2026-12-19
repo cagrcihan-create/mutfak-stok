@@ -223,11 +223,13 @@ button.tile:hover{border-color:var(--muted)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
-const APP_VERSION = "2026-12-18-6";
+const APP_VERSION = "2026-12-19-1";
 /* ---------- BAĞIMSIZ SÜRÜM: Supabase üzerinden çalışan "claude.use" katmanı ---------- */
 window.SB_STANDALONE = true;
 const SB_URL = "https://sxgwvubmdbworuyknipa.supabase.co";
 const SB_KEY = "sb_publishable_MCTKfLa2yoNJYgXwz_hsEg_UoHwz5Vv";
+// Deneme dönemi: Paraşüt faturalarını "alındı" diye işaretleme; asıl kayıt Claude'daki sürümde. Tam geçişte true yapılacak.
+const SB_MARK_PARASUT = false;
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 const SBX = { uid: null, email: null, cache: {}, subs: {}, chan: null };
 
@@ -291,7 +293,7 @@ const SB_MCP = { // Paraşüt / Trendyol: uygulamanın kullandığı sorgular, y
     else if (/parasut_trigger_sync/.test(q)) fn = "stok_ps_trigger";
     else if (/from public\.parasut_sync_log/.test(q)) fn = "stok_ps_log";
     else if (/from public\.parasut_bills where imported_at is null/.test(q)) fn = "stok_ps_pending";
-    else if (/update public\.parasut_bills set imported_at/.test(q)) { fn = "stok_ps_mark"; params = { p_ids: ((q.match(/in \(([^)]*)\)/) || [])[1] || "").split(",").map(x => Number(x.trim())).filter(Number.isFinite) }; }
+    else if (/update public\.parasut_bills set imported_at/.test(q)) { if (!SB_MARK_PARASUT) return []; fn = "stok_ps_mark"; params = { p_ids: ((q.match(/in \(([^)]*)\)/) || [])[1] || "").split(",").map(x => x.trim().replace(/'/g, "")).filter(Boolean) }; }
     else throw new Error("Bu sorgu ana ekran uygulamasında kullanılamıyor.");
     const { data, error } = await sb.rpc(fn, params); if (error) throw sbErr(error); return data || [];
   }
