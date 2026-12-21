@@ -223,7 +223,7 @@ button.tile:hover{border-color:var(--muted)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
-const APP_VERSION = "2026-12-21-2";
+const APP_VERSION = "2026-12-21-3";
 /* ---------- BAĞIMSIZ SÜRÜM: Supabase üzerinden çalışan "claude.use" katmanı ---------- */
 window.SB_STANDALONE = true;
 const SB_URL = "https://sxgwvubmdbworuyknipa.supabase.co";
@@ -355,7 +355,7 @@ function sbLogout() { sb.auth.signOut().then(() => location.reload()); }
 async function sbVersionCheck() {
   try {
     const r = await fetch("./index.html?s=" + Date.now(), { cache: "no-store" });
-    const m = (await r.text()).match(/const APP_VERSION = "2026-12-21-2"]+)"/);
+    const m = (await r.text()).match(/const APP_VERSION = "2026-12-21-3"]+)"/);
     if (m && m[1] !== APP_VERSION && !document.getElementById("sb-upd")) {
       const b = document.createElement("button"); b.id = "sb-upd"; b.type = "button"; b.textContent = "Yeni sürüm hazır. Güncellemek için dokunun.";
       b.style.cssText = "position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);z-index:3000;min-height:48px;border:none;border-radius:14px;background:#2c6a4c;color:#fff;font:600 15px system-ui,sans-serif;padding:0 14px";
@@ -2481,21 +2481,21 @@ async function savePdf(blob, btn, name) {
   if (btn) btn.disabled = false;
 }
 function stockPdfPreview() {
-  const st = { busy: true, imgs: [], blob: null, err: "", mode: (!S.isManager && ["fiyat", "alim"].includes(S.pdfMode)) ? "detay" : (S.pdfMode || "detay") };
+  const st = { busy: true, imgs: [], blob: null, err: "", mode: (!S.isManager && ["fiyat", "alim", "sonfiyat"].includes(S.pdfMode)) ? "detay" : (S.pdfMode || "detay") };
   openSheet("Stok raporu", (b, f) => {
-    const chips = `<div class="chips" style="margin-top:0" role="group" aria-label="Rapor türü"><button class="chip" data-pm="detay" aria-pressed="${st.mode === "detay"}" ${st.busy ? "disabled" : ""}>Detaylı rapor</button><button class="chip" data-pm="liste" aria-pressed="${st.mode === "liste"}" ${st.busy ? "disabled" : ""}>Sadece ürün listesi</button>${S.isManager ? `<button class="chip" data-pm="fiyat" aria-pressed="${st.mode === "fiyat"}" ${st.busy ? "disabled" : ""}>Fiyat değişimi (ay ay)</button><button class="chip" data-pm="alim" aria-pressed="${st.mode === "alim"}" ${st.busy ? "disabled" : ""}>Tüm alım geçmişi</button>` : ""}</div>`;
+    const chips = `<div class="chips" style="margin-top:0" role="group" aria-label="Rapor türü"><button class="chip" data-pm="detay" aria-pressed="${st.mode === "detay"}" ${st.busy ? "disabled" : ""}>Detaylı rapor</button><button class="chip" data-pm="liste" aria-pressed="${st.mode === "liste"}" ${st.busy ? "disabled" : ""}>Sadece ürün listesi</button>${S.isManager ? `<button class="chip" data-pm="sonfiyat" aria-pressed="${st.mode === "sonfiyat"}" ${st.busy ? "disabled" : ""}>Ürünler ve son fiyat</button><button class="chip" data-pm="fiyat" aria-pressed="${st.mode === "fiyat"}" ${st.busy ? "disabled" : ""}>Fiyat değişimi (ay ay)</button><button class="chip" data-pm="alim" aria-pressed="${st.mode === "alim"}" ${st.busy ? "disabled" : ""}>Tüm alım geçmişi</button>` : ""}</div>`;
     b.onclick = e => { const c = e.target.closest("[data-pm]"); if (c && !st.busy && c.dataset.pm !== st.mode) { st.mode = S.pdfMode = c.dataset.pm; build(); } };
     if (st.busy) { b.innerHTML = chips + `<div class="reading"><div class="spinner"></div><b>Rapor hazırlanıyor…</b></div>`; f.innerHTML = ""; return; }
     if (st.err) { b.innerHTML = chips + `<div class="notice bad">${esc(st.err)}</div>`; f.innerHTML = ""; return; }
     b.innerHTML = chips + `<p class="muted small" style="margin-top:0">${st.imgs.length} sayfa. Kontrol edin, uygunsa aşağıdan indirin.</p>` + st.imgs.map((u, i) => `<img src="${u}" alt="Sayfa ${i + 1}" style="display:block;width:100%;border:1px solid var(--line);border-radius:6px;margin-bottom:12px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.08)">`).join("");
     f.innerHTML = `<button class="btn primary" id="pdf-dl">PDF olarak indir</button>`;
-    $("#pdf-dl", f).onclick = e => savePdf(st.blob, e.currentTarget, ({ liste: "Urun-Listesi-", fiyat: "Fiyat-Degisimi-Ay-Ay-", alim: "Alim-Gecmisi-" }[st.mode] || "Stok-Raporu-") + today() + ".pdf");
+    $("#pdf-dl", f).onclick = e => savePdf(st.blob, e.currentTarget, ({ liste: "Urun-Listesi-", fiyat: "Fiyat-Degisimi-Ay-Ay-", alim: "Alim-Gecmisi-", sonfiyat: "Urunler-Son-Fiyat-" }[st.mode] || "Stok-Raporu-") + today() + ".pdf");
   });
   const build = async () => {
     st.busy = true; st.err = ""; st.imgs = []; st.blob = null; refreshSheet();
     try {
       const pm = await loadPdfmake();
-      st.blob = await new Promise((ok, no) => { try { pm.createPdf(st.mode === "liste" ? stockListDoc() : st.mode === "fiyat" ? priceMonthsDoc() : st.mode === "alim" ? purchaseHistDoc() : stockPdfDoc()).getBlob(ok); } catch (e) { no(e); } });
+      st.blob = await new Promise((ok, no) => { try { pm.createPdf(st.mode === "liste" ? stockListDoc() : st.mode === "fiyat" ? priceMonthsDoc() : st.mode === "sonfiyat" ? lastPriceDoc() : st.mode === "alim" ? purchaseHistDoc() : stockPdfDoc()).getBlob(ok); } catch (e) { no(e); } });
       const lib = await loadPdfjs();
       const pdf = await lib.getDocument({ data: new Uint8Array(await st.blob.arrayBuffer()), isEvalSupported: false }).promise;
       for (let i = 1; i <= Math.min(pdf.numPages, 30); i++) {
@@ -2537,6 +2537,21 @@ function priceMonthsDoc() {
   const up = rows.filter(r => r.ch != null && r.ch >= 10).sort((a, b) => b.ch - a.ch);
   const top = up.length ? [{ table: { widths: ["*"], body: [[{ stack: [{ text: "%10 ve üstü fiyatı artanlar (" + up.length + ")", bold: true, color: PDF_C.RED, fontSize: 10 }, { text: up.map(r => r.p.name + " +%" + nf(r.ch, 0)).join("  ·  "), fontSize: 8.5, margin: [0, 3, 0, 0] }], fillColor: "#fbe9e7", margin: [6, 5, 6, 5] }]] }, layout: { hLineWidth: () => 0, vLineWidth: i => i === 0 ? 3 : 0, vLineColor: () => PDF_C.RED }, margin: [0, 0, 0, 6] }] : [];
   return pdfFrame("Fiyat Değişimi · Ay Ay", `${rows.length} ürün. Her ay o ay yapılan alımların ortalama birim fiyatı (KDV hariç, stok birimine göre). Renk bir önceki aya göre: kırmızı %10+ artış, turuncu artış, yeşil düşüş. Değişim: ilk alımdan son alıma.`, [...top, ...content], "Fiyat Değişimi " + today());
+}
+function lastPriceDoc() {
+  const hd = (t, al) => ({ text: t, bold: true, fontSize: 8, color: PDF_C.GREEN, alignment: al || "left" });
+  const rows = S.products.filter(p => (p.category || "") !== "Stok Dışı").map(p => ({ p, l: prodPriceHistory(p.id)[0] || null }));
+  const cats = {}; rows.forEach(r => (cats[r.p.category || "Diğer"] = cats[r.p.category || "Diğer"] || []).push(r));
+  const srcTxt = l => !l ? "Fiyat yok" : l.src === "fatura" ? l.sup : l.src === "giris" ? "Faturasız giriş" : l.src === "internet" ? "İnternet (fatura gelince değişir)" : "Elle yazıldı";
+  const content = Object.entries(cats).sort((a, b) => a[0].localeCompare(b[0], "tr")).flatMap(([c, l]) => [
+    { text: [c, { text: "   " + l.length + " ürün", fontSize: 8.5, color: PDF_C.G, bold: false }], bold: true, fontSize: 11, color: PDF_C.GREEN, margin: [0, 8, 0, 3] },
+    { table: { headerRows: 1, dontBreakRows: true, widths: ["*", 74, 56, 150], body: [[hd("Ürün"), hd("Son fiyat", "right"), hd("Tarih", "right"), hd("Kaynak")],
+      ...l.sort((a, b) => String(a.p.name).localeCompare(String(b.p.name), "tr")).map(r => [{ text: r.p.name, fontSize: 8.5 },
+        r.l ? { text: pdfTL(r.l.price) + "/" + r.p.unit, alignment: "right", fontSize: 8.5, bold: true, color: r.l.src === "internet" ? PDF_C.AMBER : PDF_C.INK } : { text: "—", alignment: "right", color: PDF_C.G, fontSize: 8 },
+        { text: r.l && r.l.date ? dateTR(r.l.date) : "—", alignment: "right", fontSize: 7.5, color: PDF_C.G },
+        { text: srcTxt(r.l), fontSize: 7.5, color: r.l && r.l.src === "internet" ? PDF_C.AMBER : PDF_C.G }])] }, layout: pdfTblLayout }]);
+  const nI = rows.filter(r => r.l && r.l.src === "internet").length, nN = rows.filter(r => !r.l).length;
+  return pdfFrame("Ürünler ve Son Fiyatları", `${rows.length} ürün. Son fiyat: en son onaylanan faturadaki birim fiyat (KDV hariç, stok birimine göre).${nI ? ` Turuncu ${nI} ürünün fiyatı internetten; fatura gelince değişir.` : ""}${nN ? ` ${nN} ürünün fiyatı yok.` : ""}`, content, "Ürünler ve Son Fiyatları " + today());
 }
 function purchaseHistDoc() {
   const { H } = priceHistAll(); const hd = (t, al) => ({ text: t, bold: true, fontSize: 8, color: PDF_C.GREEN, alignment: al || "left" });
