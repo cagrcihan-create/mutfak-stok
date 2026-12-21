@@ -223,7 +223,7 @@ button.tile:hover{border-color:var(--muted)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
-const APP_VERSION = "2026-12-21-4";
+const APP_VERSION = "2026-12-21-5";
 /* ---------- BAĞIMSIZ SÜRÜM: Supabase üzerinden çalışan "claude.use" katmanı ---------- */
 window.SB_STANDALONE = true;
 const SB_URL = "https://sxgwvubmdbworuyknipa.supabase.co";
@@ -355,7 +355,7 @@ function sbLogout() { sb.auth.signOut().then(() => location.reload()); }
 async function sbVersionCheck() {
   try {
     const r = await fetch("./index.html?s=" + Date.now(), { cache: "no-store" });
-    const m = (await r.text()).match(/const APP_VERSION = "2026-12-21-4"]+)"/);
+    const m = (await r.text()).match(/const APP_VERSION = "([^"]+)"/);
     if (m && m[1] !== APP_VERSION && !document.getElementById("sb-upd")) {
       const b = document.createElement("button"); b.id = "sb-upd"; b.type = "button"; b.textContent = "Yeni sürüm hazır. Güncellemek için dokunun.";
       b.style.cssText = "position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);z-index:3000;min-height:48px;border:none;border-radius:14px;background:#2c6a4c;color:#fff;font:600 15px system-ui,sans-serif;padding:0 14px";
@@ -1440,7 +1440,7 @@ function renderStockList() {
   }).join("")}</div>`;
 }
 document.addEventListener("change", e => { if (e.target.id === "stock-cat") { S.stockCat = e.target.value; renderStockList(); } });
-document.addEventListener("input", e => { if (e.target.id === "smq") { S.sMQ = e.target.value; clearTimeout(S._smt); S._smt = setTimeout(() => { const el = $("#sales-month"); if (!el) return; el.innerHTML = salesMonthHTML(); const q = $("#smq"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 250); return; } if (e.target.id === "q") { S.q = e.target.value; renderStockList(); } if (e.target.id === "invq") { S.invQ = e.target.value; renderInvoiceLists(); } });
+document.addEventListener("input", e => { if (e.target.id === "smq") { S.sMQ = e.target.value; clearTimeout(S._smt); S._smt = setTimeout(() => { const el = $("#sales-month"); if (!el) return; el.innerHTML = salesMonthHTML(); const q = $("#smq"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 250); return; } if (e.target.id === "q") { S.q = e.target.value; renderStockList(); } if (e.target.id === "rq") { S.rq = e.target.value; clearTimeout(S._rqt); S._rqt = setTimeout(() => { render(); const q = $("#rq"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 250); return; } if (e.target.id === "invq") { S.invQ = e.target.value; renderInvoiceLists(); } });
 $("#view").addEventListener("click", e => {
   const f = e.target.closest("[data-f]"); if (f) { S.stockFilter = f.dataset.f; render(); return; }
   const sv = e.target.closest("[data-sv]"); if (sv) { S.stockVal = sv.dataset.sv; render(); return; }
@@ -2874,14 +2874,20 @@ function viewRecipes() {
   <div class="section-h" style="margin-top:4px"><h2>Menü reçeteleri</h2><div class="hstack"><button class="btn" data-act="recipePdf">PDF rapor</button>${S.isManager ? `<button class="btn primary" data-act="newRecipe">+ Yeni reçete</button>` : ""}</div></div>
   ${emptyCount ? `<div class="notice warn" style="margin-bottom:8px">${emptyCount} reçetenin malzemesi henüz girilmedi. Bunlar satılınca stoktan bir şey düşmez.</div>` : ""}
   <p class="muted small" style="margin-top:0">Miktarlar 1 porsiyon içindir. Satış girildiğinde malzemeler (yarı mamullerin içindekiler dahil) stoktan düşer.</p>
-  ${menu.length ? (() => { const gf = S.recGroup || "all"; const byCat = (a, b) => (a.category || "").localeCompare(b.category || "", "tr") || byName(a, b);
+  <div class="searchbar"><input type="search" id="rq" placeholder="Reçete ara" value="${esc(S.rq || "")}" aria-label="Reçete ara"></div>
+  ${(S.rq || "").trim() ? (() => { const q = norm(S.rq); const hit = r => norm(r.name).includes(q) || norm(r.category || "").includes(q) || (r.ingredients || []).some(i => norm(ingInfo(i).name).includes(q));
+    const m = menu.filter(hit), se = seas.filter(hit), sm2 = semi.filter(hit);
+    return (m.length ? `<div class="section-h"><h2 style="font-size:16px;color:var(--accent)">Menü</h2><span class="muted small">${m.length} reçete</span></div><div class="list">${m.map(menuRow).join("")}</div>` : "")
+      + (se.length ? `<div class="section-h"><h2 style="font-size:16px;color:var(--accent)">Sezonluk</h2><span class="muted small">${se.length} reçete</span></div><div class="list">${se.map(menuRow).join("")}</div>` : "")
+      + (sm2.length ? `<div class="section-h"><h2 style="font-size:16px;color:var(--accent)">Yarı mamuller</h2><span class="muted small">${sm2.length}</span></div><div class="list">${sm2.map(semiRow).join("")}</div>` : "")
+      + (!m.length && !se.length && !sm2.length ? `<div class="card empty">"${esc(S.rq)}" ile eşleşen reçete yok.</div>` : ""); })() : menu.length ? (() => { const gf = S.recGroup || "all"; const byCat = (a, b) => (a.category || "").localeCompare(b.category || "", "tr") || byName(a, b);
     const groups = REC_GROUPS.map(g => [g, menu.filter(r => recipeGroup(r) === g)]).filter(([, l]) => l.length);
     return `<div class="chips" role="group" aria-label="Grup"><button class="chip" data-rg="all" aria-pressed="${gf === "all"}">Tümü ${menu.length}</button>${groups.map(([g, l]) => `<button class="chip" data-rg="${g}" aria-pressed="${gf === g}">${REC_GROUP_PL[g]} ${l.length}</button>`).join("")}${seas.length ? `<button class="chip" data-rg="sezon" aria-pressed="${gf === "sezon"}">Sezonluk ${seas.length}</button>` : ""}</div>`
       + (gf === "sezon" ? `<div class="section-h"><h2 style="font-size:16px;color:var(--accent)">Sezonluk</h2><span class="muted small">${seas.length} reçete</span></div><p class="muted small" style="margin-top:0">Şu an menüde olmayan, sezonda geri gelecek ürünler. Silinmedi; reçeteyi açıp "Menüye geri al" deyince tekrar menüde görünür.</p><div class="list">${seas.map(menuRow).join("")}</div>` : "")
       + groups.filter(([g]) => gf === "all" || gf === g).map(([g, l]) => `<div class="section-h"><h2 style="font-size:16px;color:var(--accent)">${REC_GROUP_PL[g]}</h2><span class="muted small">${l.length} reçete</span></div><div class="list">${[...l].sort(byCat).map(menuRow).join("")}</div>`).join(""); })() : `<div class="card empty">Henüz menü reçetesi yok.</div>`}
-  <div class="section-h"><h2>Yarı mamuller</h2>${S.isManager ? `<button class="btn" data-act="newSemi">+ Yeni yarı mamul</button>` : ""}</div>
+  ${(S.rq || "").trim() ? "" : `<div class="section-h"><h2>Yarı mamuller</h2>${S.isManager ? `<button class="btn" data-act="newSemi">+ Yeni yarı mamul</button>` : ""}</div>
   <p class="muted small" style="margin-top:0">Soslar, harçlar, marinatlar gibi önceden hazırlanıp reçetelerde kullanılanlar. Bir partide ne kadar çıktığını ve içine gireni yazın.</p>
-  ${semi.length ? `<div class="list">${semi.map(semiRow).join("")}</div>` : `<div class="card empty">Henüz yarı mamul yok. Örneğin "Burger Sosu: 1 parti = 2 kg".</div>`}
+  ${semi.length ? `<div class="list">${semi.map(semiRow).join("")}</div>` : `<div class="card empty">Henüz yarı mamul yok. Örneğin "Burger Sosu: 1 parti = 2 kg".</div>`}`}
   ${anyMissing ? `<p class="muted small">* Bazı malzemelerin henüz fatura fiyatı yok, maliyet eksik hesaplandı.</p>` : ""}`;
 }
 function showQty(base, unit) { // en okunur alt birim
