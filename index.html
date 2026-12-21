@@ -223,7 +223,7 @@ button.tile:hover{border-color:var(--muted)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
-const APP_VERSION = "2026-12-19-1";
+const APP_VERSION = "2026-12-21-1";
 /* ---------- BAĞIMSIZ SÜRÜM: Supabase üzerinden çalışan "claude.use" katmanı ---------- */
 window.SB_STANDALONE = true;
 const SB_URL = "https://sxgwvubmdbworuyknipa.supabase.co";
@@ -355,7 +355,7 @@ function sbLogout() { sb.auth.signOut().then(() => location.reload()); }
 async function sbVersionCheck() {
   try {
     const r = await fetch("./index.html?s=" + Date.now(), { cache: "no-store" });
-    const m = (await r.text()).match(/const APP_VERSION = "([^"]+)"/);
+    const m = (await r.text()).match(/const APP_VERSION = "2026-12-21-1"]+)"/);
     if (m && m[1] !== APP_VERSION && !document.getElementById("sb-upd")) {
       const b = document.createElement("button"); b.id = "sb-upd"; b.type = "button"; b.textContent = "Yeni sürüm hazır. Güncellemek için dokunun.";
       b.style.cssText = "position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);z-index:3000;min-height:48px;border:none;border-radius:14px;background:#2c6a4c;color:#fff;font:600 15px system-ui,sans-serif;padding:0 14px";
@@ -456,7 +456,7 @@ function recipeCost(r, sm) {
   return { cost: c, missing };
 }
 /* ---------- GENEL GİDER ---------- */
-const GCATS = ["Kira", "Personel maaşı", "SSK / SGK", "Banka komisyonu", "Elektrik", "Su", "Doğalgaz", "Araç kiralama", "Benzin", "İletişim", "Komisyon", "Tamir / bakım", "Temizlik", "Personel (prim, avans, yemek)", "Diğer"];
+const GCATS = ["Kira", "Personel maaşı", "SSK / SGK", "Banka komisyonu", "Elektrik", "Su", "Doğalgaz", "Araç kiralama", "Benzin", "İletişim", "Komisyon", "Tamir / bakım", "Temizlik", "Reklam / sosyal medya", "Personel (prim, avans, yemek)", "Diğer"];
 const G_START = "2026-11"; // sabit giderlerin ve ay listesinin başladığı ay
 const G_AUTO = [ // tedarikçi adından otomatik gider türü (Tedarikçiler ekranından değiştirilebilir)
   ["Elektrik", /elektrik|enerjisa|aydem|gediz|uedaş|toroslar|epsaş|ck enerji/],
@@ -464,6 +464,7 @@ const G_AUTO = [ // tedarikçi adından otomatik gider türü (Tedarikçiler ekr
   ["Su", /\baski\b|\biski\b|su ve kanalizasyon|izsu|buski|meski/],
   ["Araç kiralama", /araç kir|arac kir|oto kira|rent a car|zeplin/],
   ["İletişim", /ttnet|tt mobil|türk telekom|turkcell|vodafone|superonline/],
+  ["Reklam / sosyal medya", /ahmet y[ıi]lmaz/],
   ["Komisyon", /yemek sepeti|tyg turkey|dijital platform gıda|multinet|set kurumsal|metropal|sodexo|pluxee|edenred|getir/]
 ];
 const supKey = s => norm(s);
