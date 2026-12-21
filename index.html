@@ -223,7 +223,7 @@ button.tile:hover{border-color:var(--muted)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
-const APP_VERSION = "2026-12-21-3";
+const APP_VERSION = "2026-12-21-4";
 /* ---------- BAĞIMSIZ SÜRÜM: Supabase üzerinden çalışan "claude.use" katmanı ---------- */
 window.SB_STANDALONE = true;
 const SB_URL = "https://sxgwvubmdbworuyknipa.supabase.co";
@@ -355,7 +355,7 @@ function sbLogout() { sb.auth.signOut().then(() => location.reload()); }
 async function sbVersionCheck() {
   try {
     const r = await fetch("./index.html?s=" + Date.now(), { cache: "no-store" });
-    const m = (await r.text()).match(/const APP_VERSION = "2026-12-21-3"]+)"/);
+    const m = (await r.text()).match(/const APP_VERSION = "2026-12-21-4"]+)"/);
     if (m && m[1] !== APP_VERSION && !document.getElementById("sb-upd")) {
       const b = document.createElement("button"); b.id = "sb-upd"; b.type = "button"; b.textContent = "Yeni sürüm hazır. Güncellemek için dokunun.";
       b.style.cssText = "position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);z-index:3000;min-height:48px;border:none;border-radius:14px;background:#2c6a4c;color:#fff;font:600 15px system-ui,sans-serif;padding:0 14px";
@@ -2481,21 +2481,21 @@ async function savePdf(blob, btn, name) {
   if (btn) btn.disabled = false;
 }
 function stockPdfPreview() {
-  const st = { busy: true, imgs: [], blob: null, err: "", mode: (!S.isManager && ["fiyat", "alim", "sonfiyat"].includes(S.pdfMode)) ? "detay" : (S.pdfMode || "detay") };
+  const st = { busy: true, imgs: [], blob: null, err: "", mode: (!S.isManager && ["fiyat", "alim", "sonfiyat", "marka"].includes(S.pdfMode)) ? "detay" : (S.pdfMode || "detay") };
   openSheet("Stok raporu", (b, f) => {
-    const chips = `<div class="chips" style="margin-top:0" role="group" aria-label="Rapor türü"><button class="chip" data-pm="detay" aria-pressed="${st.mode === "detay"}" ${st.busy ? "disabled" : ""}>Detaylı rapor</button><button class="chip" data-pm="liste" aria-pressed="${st.mode === "liste"}" ${st.busy ? "disabled" : ""}>Sadece ürün listesi</button>${S.isManager ? `<button class="chip" data-pm="sonfiyat" aria-pressed="${st.mode === "sonfiyat"}" ${st.busy ? "disabled" : ""}>Ürünler ve son fiyat</button><button class="chip" data-pm="fiyat" aria-pressed="${st.mode === "fiyat"}" ${st.busy ? "disabled" : ""}>Fiyat değişimi (ay ay)</button><button class="chip" data-pm="alim" aria-pressed="${st.mode === "alim"}" ${st.busy ? "disabled" : ""}>Tüm alım geçmişi</button>` : ""}</div>`;
+    const chips = `<div class="chips" style="margin-top:0" role="group" aria-label="Rapor türü"><button class="chip" data-pm="detay" aria-pressed="${st.mode === "detay"}" ${st.busy ? "disabled" : ""}>Detaylı rapor</button><button class="chip" data-pm="liste" aria-pressed="${st.mode === "liste"}" ${st.busy ? "disabled" : ""}>Sadece ürün listesi</button>${S.isManager ? `<button class="chip" data-pm="sonfiyat" aria-pressed="${st.mode === "sonfiyat"}" ${st.busy ? "disabled" : ""}>Ürünler ve son fiyat</button><button class="chip" data-pm="marka" aria-pressed="${st.mode === "marka"}" ${st.busy ? "disabled" : ""}>Ürün · marka · fiyat</button><button class="chip" data-pm="fiyat" aria-pressed="${st.mode === "fiyat"}" ${st.busy ? "disabled" : ""}>Fiyat değişimi (ay ay)</button><button class="chip" data-pm="alim" aria-pressed="${st.mode === "alim"}" ${st.busy ? "disabled" : ""}>Tüm alım geçmişi</button>` : ""}</div>`;
     b.onclick = e => { const c = e.target.closest("[data-pm]"); if (c && !st.busy && c.dataset.pm !== st.mode) { st.mode = S.pdfMode = c.dataset.pm; build(); } };
     if (st.busy) { b.innerHTML = chips + `<div class="reading"><div class="spinner"></div><b>Rapor hazırlanıyor…</b></div>`; f.innerHTML = ""; return; }
     if (st.err) { b.innerHTML = chips + `<div class="notice bad">${esc(st.err)}</div>`; f.innerHTML = ""; return; }
     b.innerHTML = chips + `<p class="muted small" style="margin-top:0">${st.imgs.length} sayfa. Kontrol edin, uygunsa aşağıdan indirin.</p>` + st.imgs.map((u, i) => `<img src="${u}" alt="Sayfa ${i + 1}" style="display:block;width:100%;border:1px solid var(--line);border-radius:6px;margin-bottom:12px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.08)">`).join("");
     f.innerHTML = `<button class="btn primary" id="pdf-dl">PDF olarak indir</button>`;
-    $("#pdf-dl", f).onclick = e => savePdf(st.blob, e.currentTarget, ({ liste: "Urun-Listesi-", fiyat: "Fiyat-Degisimi-Ay-Ay-", alim: "Alim-Gecmisi-", sonfiyat: "Urunler-Son-Fiyat-" }[st.mode] || "Stok-Raporu-") + today() + ".pdf");
+    $("#pdf-dl", f).onclick = e => savePdf(st.blob, e.currentTarget, ({ liste: "Urun-Listesi-", fiyat: "Fiyat-Degisimi-Ay-Ay-", alim: "Alim-Gecmisi-", sonfiyat: "Urunler-Son-Fiyat-", marka: "Urun-Marka-Fiyat-" }[st.mode] || "Stok-Raporu-") + today() + ".pdf");
   });
   const build = async () => {
     st.busy = true; st.err = ""; st.imgs = []; st.blob = null; refreshSheet();
     try {
       const pm = await loadPdfmake();
-      st.blob = await new Promise((ok, no) => { try { pm.createPdf(st.mode === "liste" ? stockListDoc() : st.mode === "fiyat" ? priceMonthsDoc() : st.mode === "sonfiyat" ? lastPriceDoc() : st.mode === "alim" ? purchaseHistDoc() : stockPdfDoc()).getBlob(ok); } catch (e) { no(e); } });
+      st.blob = await new Promise((ok, no) => { try { pm.createPdf(st.mode === "liste" ? stockListDoc() : st.mode === "fiyat" ? priceMonthsDoc() : st.mode === "sonfiyat" ? lastPriceDoc() : st.mode === "marka" ? brandPriceDoc() : st.mode === "alim" ? purchaseHistDoc() : stockPdfDoc()).getBlob(ok); } catch (e) { no(e); } });
       const lib = await loadPdfjs();
       const pdf = await lib.getDocument({ data: new Uint8Array(await st.blob.arrayBuffer()), isEvalSupported: false }).promise;
       for (let i = 1; i <= Math.min(pdf.numPages, 30); i++) {
@@ -2552,6 +2552,18 @@ function lastPriceDoc() {
         { text: srcTxt(r.l), fontSize: 7.5, color: r.l && r.l.src === "internet" ? PDF_C.AMBER : PDF_C.G }])] }, layout: pdfTblLayout }]);
   const nI = rows.filter(r => r.l && r.l.src === "internet").length, nN = rows.filter(r => !r.l).length;
   return pdfFrame("Ürünler ve Son Fiyatları", `${rows.length} ürün. Son fiyat: en son onaylanan faturadaki birim fiyat (KDV hariç, stok birimine göre).${nI ? ` Turuncu ${nI} ürünün fiyatı internetten; fatura gelince değişir.` : ""}${nN ? ` ${nN} ürünün fiyatı yok.` : ""}`, content, "Ürünler ve Son Fiyatları " + today());
+}
+function brandPriceDoc() {
+  const hd = (t, al) => ({ text: t, bold: true, fontSize: 8, color: PDF_C.GREEN, alignment: al || "left" });
+  const rows = S.products.filter(p => (p.category || "") !== "Stok Dışı").map(p => { const h = prodPriceHistory(p.id); return { p, l: h[0] || null, f: h.find(x => x.src === "fatura" && x.raw) || null }; });
+  const cats = {}; rows.forEach(r => (cats[r.p.category || "Diğer"] = cats[r.p.category || "Diğer"] || []).push(r));
+  const content = Object.entries(cats).sort((a, b) => a[0].localeCompare(b[0], "tr")).flatMap(([c, l]) => [
+    { text: c, bold: true, fontSize: 11, color: PDF_C.GREEN, margin: [0, 8, 0, 3] },
+    { table: { headerRows: 1, dontBreakRows: true, widths: [130, "*", 78], body: [[hd("Ürün"), hd("Marka (son alınan)"), hd("Son fiyat", "right")],
+      ...l.sort((a, b) => String(a.p.name).localeCompare(String(b.p.name), "tr")).map(r => [{ text: r.p.name, fontSize: 8.5, bold: true },
+        { text: r.f ? r.f.raw : r.l && r.l.src === "internet" ? "İnternet fiyatı" : "—", fontSize: 8, color: r.f ? PDF_C.INK : PDF_C.G },
+        r.l ? { text: pdfTL(r.l.price) + "/" + r.p.unit, alignment: "right", fontSize: 8.5, bold: true, color: r.l.src === "internet" ? PDF_C.AMBER : PDF_C.INK } : { text: "—", alignment: "right", color: PDF_C.G, fontSize: 8 }])] }, layout: pdfTblLayout }]);
+  return pdfFrame("Ürün · Marka · Fiyat", `${rows.length} ürün. Marka: en son alınan faturadaki ürün adı. Fiyat: en son alım fiyatı (KDV hariç, stok birimine göre). Turuncu fiyatlar internetten, fatura gelince değişir.`, content, "Ürün Marka Fiyat " + today());
 }
 function purchaseHistDoc() {
   const { H } = priceHistAll(); const hd = (t, al) => ({ text: t, bold: true, fontSize: 8, color: PDF_C.GREEN, alignment: al || "left" });
@@ -3053,7 +3065,7 @@ function prodPriceHistory(pid) {
   const out = [];
   for (const inv of S.invoices) { if (inv.status !== "onaylandi") continue;
     for (const l of inv.lines || []) { if (l.productId !== pid) continue; const b = num(l.baseQty), t = num(l.total); if (!(b > 0 && t > 0)) continue;
-      out.push({ date: inv.date || "", at: inv.createdAt || 0, sup: inv.supplier || "", src: "fatura", invId: inv.id, qty: num(l.qty), unit: l.unit || "", base: b, total: t, price: t / b }); } }
+      out.push({ date: inv.date || "", at: inv.createdAt || 0, sup: inv.supplier || "", src: "fatura", invId: inv.id, raw: l.raw || "", qty: num(l.qty), unit: l.unit || "", base: b, total: t, price: t / b }); } }
   for (const a of S.adjustments) { if (a.productId !== pid || a.type !== "giris" || !(num(a.total) > 0) || !(num(a.qty) > 0)) continue;
     out.push({ date: a.date || "", at: a.createdAt || 0, sup: a.note || "Faturasız giriş", src: "giris", base: num(a.qty), total: num(a.total), price: num(a.total) / num(a.qty) }); }
   const p = prodById(pid);
