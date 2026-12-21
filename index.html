@@ -223,7 +223,7 @@ button.tile:hover{border-color:var(--muted)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
-const APP_VERSION = "2026-12-21-1";
+const APP_VERSION = "2026-12-21-2";
 /* ---------- BAĞIMSIZ SÜRÜM: Supabase üzerinden çalışan "claude.use" katmanı ---------- */
 window.SB_STANDALONE = true;
 const SB_URL = "https://sxgwvubmdbworuyknipa.supabase.co";
@@ -355,7 +355,7 @@ function sbLogout() { sb.auth.signOut().then(() => location.reload()); }
 async function sbVersionCheck() {
   try {
     const r = await fetch("./index.html?s=" + Date.now(), { cache: "no-store" });
-    const m = (await r.text()).match(/const APP_VERSION = "2026-12-21-1"]+)"/);
+    const m = (await r.text()).match(/const APP_VERSION = "2026-12-21-2"]+)"/);
     if (m && m[1] !== APP_VERSION && !document.getElementById("sb-upd")) {
       const b = document.createElement("button"); b.id = "sb-upd"; b.type = "button"; b.textContent = "Yeni sürüm hazır. Güncellemek için dokunun.";
       b.style.cssText = "position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);z-index:3000;min-height:48px;border:none;border-radius:14px;background:#2c6a4c;color:#fff;font:600 15px system-ui,sans-serif;padding:0 14px";
@@ -1985,8 +1985,8 @@ async function rematchPending() {
       });
       if (changed) { anyChanged = true; try { await S.db.doc("invoices/" + inv.id).update({ lines, updatedAt: Date.now() }); } catch {} }
     }
-    // Tüm kalemleri daha önce onaylanmış eşleştirmelerle tanınan Paraşüt faturalarını kendiliğinden stoğa işle (maliyetler güncellenir)
-    if (!anyChanged) {
+    // Otomatik onay kapalı: kullanıcı her faturayı son olarak kendisi onaylamak istiyor
+    if (false && !anyChanged) {
       let n = 0;
       for (const inv of S.invoices.filter(i => i.status === "bekliyor" && i.source === "parasut" && isAutoReady(i))) {
         const no = norm(inv.no); if (no && S.invoices.some(x => x.id !== inv.id && norm(x.no) === no)) continue;
