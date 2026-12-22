@@ -223,7 +223,7 @@ button.tile:hover{border-color:var(--muted)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
-const APP_VERSION = "2026-12-21-5";
+const APP_VERSION = "2026-12-22-1";
 /* ---------- BAĞIMSIZ SÜRÜM: Supabase üzerinden çalışan "claude.use" katmanı ---------- */
 window.SB_STANDALONE = true;
 const SB_URL = "https://sxgwvubmdbworuyknipa.supabase.co";
@@ -2561,7 +2561,7 @@ function brandPriceDoc() {
     { text: c, bold: true, fontSize: 11, color: PDF_C.GREEN, margin: [0, 8, 0, 3] },
     { table: { headerRows: 1, dontBreakRows: true, widths: [130, "*", 78], body: [[hd("Ürün"), hd("Marka (son alınan)"), hd("Son fiyat", "right")],
       ...l.sort((a, b) => String(a.p.name).localeCompare(String(b.p.name), "tr")).map(r => [{ text: r.p.name, fontSize: 8.5, bold: true },
-        { text: r.f ? r.f.raw : r.l && r.l.src === "internet" ? "İnternet fiyatı" : "—", fontSize: 8, color: r.f ? PDF_C.INK : PDF_C.G },
+        r.p.brand ? { text: [{ text: r.p.brand, bold: true }, r.f ? { text: "  " + r.f.raw, color: PDF_C.G, fontSize: 7 } : ""], fontSize: 8 } : { text: r.f ? r.f.raw : r.l && r.l.src === "internet" ? "İnternet fiyatı" : "—", fontSize: 8, color: r.f ? PDF_C.INK : PDF_C.G },
         r.l ? { text: pdfTL(r.l.price) + "/" + r.p.unit, alignment: "right", fontSize: 8.5, bold: true, color: r.l.src === "internet" ? PDF_C.AMBER : PDF_C.INK } : { text: "—", alignment: "right", color: PDF_C.G, fontSize: 8 }])] }, layout: pdfTblLayout }]);
   return pdfFrame("Ürün · Marka · Fiyat", `${rows.length} ürün. Marka: en son alınan faturadaki ürün adı. Fiyat: en son alım fiyatı (KDV hariç, stok birimine göre). Turuncu fiyatlar internetten, fatura gelince değişir.`, content, "Ürün Marka Fiyat " + today());
 }
