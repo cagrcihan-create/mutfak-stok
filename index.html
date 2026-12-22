@@ -223,7 +223,7 @@ button.tile:hover{border-color:var(--muted)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
-const APP_VERSION = "2026-12-22-1";
+const APP_VERSION = "2026-12-22-2";
 /* ---------- BAĞIMSIZ SÜRÜM: Supabase üzerinden çalışan "claude.use" katmanı ---------- */
 window.SB_STANDALONE = true;
 const SB_URL = "https://sxgwvubmdbworuyknipa.supabase.co";
@@ -1395,7 +1395,7 @@ function viewStock() {
   </div>` : ""}
   ${S.canWrite ? `<button class="row" data-act="count" style="width:100%;margin-bottom:10px"><div class="main"><div class="t">Stok sayımı</div><div class="s">En değerli 20 ürün haftalık · diğerleri değerine göre 2 grup · baharat/sebze ayrı</div></div><div class="end">›</div></button>` : ""}
   ${S.canWrite ? `<div class="hstack" style="margin-bottom:10px"><button class="btn primary" data-act="entry" style="flex:1">+ Stok girişi (faturasız)</button>${S.isManager ? `<button class="btn" data-act="newProduct" style="flex:1">+ Yeni ürün</button>` : ""}</div>` : ""}
-  <div class="searchbar"><input type="search" id="q" placeholder="Ürün ara" value="${esc(S.q)}" aria-label="Ürün ara"><button class="btn" data-act="stockPdf" style="flex-shrink:0">PDF rapor</button></div>
+  <div class="searchbar"><input type="search" id="q" placeholder="Ürün ara" value="${esc(S.q)}" aria-label="Ürün ara"><button class="btn" data-act="stockPdf" style="flex-shrink:0">PDF rapor</button>${S.isManager ? `<button class="btn" data-act="brands" style="flex-shrink:0">Marka</button>` : ""}</div>
   <div class="chips" role="group" aria-label="Filtre">
     <button class="chip" data-f="all" aria-pressed="${S.stockFilter === "all"}">Tümü</button>
     <button class="chip" data-f="low" aria-pressed="${S.stockFilter === "low"}">Azalan</button>
@@ -1470,6 +1470,7 @@ const ACTIONS = {
   approveMatched: (btn) => confirmBtn(btn, approveAllMatched),
   priceRises: () => priceRisesSheet(),
   stockPdf: () => stockPdfPreview(),
+  brands: () => brandSheet(),
   recipePdf: () => recipePdfPreview(),
   monthly: () => monthlySheet(),
   sMPrev: () => { const ms = [...new Set([today().slice(0, 7), ...S.sales.map(x => mKey(x.date))])].sort(); const i = ms.indexOf(S.sMonth); if (i > 0) { S.sMonth = ms[i - 1]; S.sMAll = false; render(); } },
@@ -2479,6 +2480,26 @@ async function savePdf(blob, btn, name) {
   try { await dl.save({ filename: name || ("Stok-Raporu-" + today() + ".pdf"), data: blob }); }
   catch (e) { toast(e?.code === "declined" ? "İndirme iptal edildi." : e?.code === "rate_limited" ? "Bir indirme zaten açık; biraz sonra deneyin." : "PDF kaydedilemedi."); }
   if (btn) btn.disabled = false;
+}
+function brandSheet() {
+  const st = { q: "" };
+  openSheet("Ürün · marka · fiyat", (b, f) => {
+    const q = norm(st.q);
+    const list = S.products.filter(p => (p.category || "") !== "Stok Dışı" && (!q || norm(p.name).includes(q) || norm(p.brand || "").includes(q)))
+      .sort((a, b) => (a.category || "Diğer").localeCompare(b.category || "Diğer", "tr") || String(a.name).localeCompare(String(b.name), "tr"));
+    const row = p => { const h = prodPriceHistory(p.id); const l = h[0], fr = h.find(x => x.src === "fatura" && x.raw);
+      return `<div class="row" style="display:block;cursor:default"><div class="hstack" style="justify-content:space-between;gap:8px"><b>${esc(p.name)}</b><span class="num" style="${l && l.src === "internet" ? "color:var(--warn)" : ""}">${l ? money(l.price) + " / " + esc(p.unit) : "—"}</span></div>
+        <input type="text" data-br="${p.id}" value="${esc(p.brand || "")}" placeholder="Marka yazın" aria-label="${esc(p.name)} markası" style="width:100%;margin-top:6px">
+        <div class="small muted" style="margin-top:3px">${fr ? "Son fatura: " + esc(fr.raw) : l && l.src === "internet" ? "Fiyat internetten, fatura gelince değişir" : "Faturası yok"}</div></div>`; };
+    b.innerHTML = `<div class="searchbar" style="margin-top:0"><input type="search" id="br-q" placeholder="Ürün ya da marka ara" value="${esc(st.q)}"></div>
+      <p class="small muted" style="margin:0 0 8px">Markayı yazıp kutudan çıkınca kaydedilir. Fiyat: en son alım fiyatı (KDV hariç).</p>
+      <div class="list">${list.map((p, i) => (i === 0 || (list[i - 1].category || "Diğer") !== (p.category || "Diğer") ? `<h4 style="margin:12px 0 6px;color:var(--accent)">${esc(p.category || "Diğer")}</h4>` : "") + row(p)).join("") || `<div class="card empty">Ürün yok.</div>`}</div>`;
+    b.oninput = e => { if (e.target.id === "br-q") { st.q = e.target.value; clearTimeout(st._t); st._t = setTimeout(() => { refreshSheet(); const x = $("#br-q", b); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 300); } };
+    b.onchange = async e => { const id = e.target.dataset.br; if (!id) return; const v = e.target.value.trim(); const p = prodById(id); if (!p || (p.brand || "") === v) return;
+      try { await S.db.doc("products/" + id).update({ brand: v }); p.brand = v; toast(`${p.name}: ${v || "marka silindi"}`); } catch { toast("Kaydedilemedi."); } };
+    f.innerHTML = `<button class="btn" id="br-pdf">PDF olarak gör</button>`;
+    $("#br-pdf", f).onclick = () => { S.pdfMode = "marka"; stockPdfPreview(); };
+  });
 }
 function stockPdfPreview() {
   const st = { busy: true, imgs: [], blob: null, err: "", mode: (!S.isManager && ["fiyat", "alim", "sonfiyat", "marka"].includes(S.pdfMode)) ? "detay" : (S.pdfMode || "detay") };
