@@ -223,7 +223,7 @@ button.tile:hover{border-color:var(--muted)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
-const APP_VERSION = "2026-12-29-1";
+const APP_VERSION = "2026-12-29-2";
 /* ---------- BAĞIMSIZ SÜRÜM: Supabase üzerinden çalışan "claude.use" katmanı ---------- */
 window.SB_STANDALONE = true;
 const SB_URL = "https://sxgwvubmdbworuyknipa.supabase.co";
@@ -1496,6 +1496,7 @@ const ACTIONS = {
   priceRises: () => priceRisesSheet(),
   stockPdf: () => stockPdfPreview(),
   brands: () => brandSheet(),
+  skipLines: () => skipSheet(),
   recipePdf: () => recipePdfPreview(),
   monthly: () => monthlySheet(),
   sMPrev: () => { const ms = [...new Set([today().slice(0, 7), ...S.sales.map(x => mKey(x.date))])].sort(); const i = ms.indexOf(S.sMonth); if (i > 0) { S.sMonth = ms[i - 1]; S.sMAll = false; render(); } },
@@ -1531,6 +1532,38 @@ function invHay(i) {
   return norm([i.supplier, i.no, i.date, dateTR(i.date), i.date ? i.date.slice(0, 7) : "", i.date ? monthName(i.date.slice(0, 7)) : "",
     ...lines.map(l => l.raw), ...lines.map(l => prodById(l.productId)?.name || ""), nf(i.total, 2), String(Math.round(num(i.total)))].join(" "));
 }
+function skipData() {
+  const by = {};
+  for (const i of S.invoices) { if (i.status === "bekliyor" || !i.date) continue; const ls = (i.lines || []).filter(l => l.productId === "__skip"); if (!ls.length) continue;
+    const m = i.date.slice(0, 7); (by[m] = by[m] || []).push({ inv: i, ls, tot: ls.reduce((a, l) => a + num(l.total), 0) }); }
+  for (const m in by) by[m].sort((a, b) => String(b.inv.date).localeCompare(String(a.inv.date)));
+  return by;
+}
+function skipSheet() {
+  const by = skipData(); const months = Object.keys(by).sort().reverse(); const st = { m: months[0] || null };
+  openSheet("Stok dışı kalemler", (b, f) => {
+    if (!months.length) { b.innerHTML = `<div class="card empty">Stok dışı işaretlenmiş fatura kalemi yok.</div>`; f.innerHTML = ""; return; }
+    const L = by[st.m] || []; const tot = L.reduce((a, x) => a + x.tot, 0); const n = L.reduce((a, x) => a + x.ls.length, 0);
+    b.innerHTML = `<div class="chips" style="margin-top:0" role="group">${months.map(m => `<button class="chip" data-skm="${m}" aria-pressed="${m === st.m}">${monthName(m)}</button>`).join("")}</div>
+      <div class="strip"><div class="tile"><div class="k">Toplam (KDV hariç)</div><div class="v">${money(tot)}</div></div><div class="tile"><div class="k">Kalem</div><div class="v">${n}</div><div class="sub">${L.length} fatura</div></div></div>
+      <div class="list">${L.map(x => `<button class="row" data-inv="${x.inv.id}" style="display:block;text-align:left"><div class="hstack" style="justify-content:space-between;gap:8px"><b style="overflow-wrap:anywhere">${esc(x.inv.supplier || "Tedarikçi yok")}</b><span class="num">${money(x.tot)}</span></div>
+        <div class="small muted">${dateTR(x.inv.date)}${x.inv.no ? " · No " + esc(x.inv.no) : ""}</div>
+        ${x.ls.map(l => `<div class="kvr small" style="margin-top:4px"><span style="overflow-wrap:anywhere">${esc(l.raw || "—")}${num(l.qty) ? ` <span class="muted">· ${nf(num(l.qty), 2)} ${esc(l.unit || "")}</span>` : ""}</span><span class="num">${money(num(l.total))}</span></div>`).join("")}</button>`).join("")}</div>`;
+    b.onclick = e => { const c = e.target.closest("[data-skm]"); if (c) { st.m = c.dataset.skm; refreshSheet(); return; } const iv = e.target.closest("[data-inv]"); if (iv) { const r = S.invoices.find(z => z.id === iv.dataset.inv); if (r) invoiceSheet(draftFromInvoice(r)); } };
+    f.innerHTML = `<button class="btn" id="sk-pdf">PDF</button>`;
+    $("#sk-pdf", f).onclick = () => pdfPreview("Stok dışı kalemler PDF", mode => skipPdfDoc(mode === "hepsi" ? months.slice().reverse() : [st.m]), mode => (mode === "hepsi" ? "Stok-Disi-Kalemler-Tum-Aylar" : "Stok-Disi-Kalemler-" + st.m) + ".pdf", { modes: [["ay", monthName(st.m)], ["hepsi", "Tüm aylar"]] });
+  });
+}
+function skipPdfDoc(ms) {
+  const by = skipData(); const hd = (t, al) => ({ text: t, bold: true, fontSize: 8, color: PDF_C.GREEN, alignment: al || "left" });
+  const content = ms.flatMap(m => { const L = by[m] || []; const tot = L.reduce((a, x) => a + x.tot, 0);
+    return [{ text: [monthName(m), { text: "   " + L.length + " fatura · " + pdfTL(tot), fontSize: 9, color: PDF_C.G, bold: false }], bold: true, fontSize: 13, color: PDF_C.GREEN, margin: [0, 10, 0, 4] },
+      ...L.flatMap(x => [{ text: [{ text: x.inv.supplier || "Tedarikçi yok", bold: true }, { text: "   " + dateTR(x.inv.date) + (x.inv.no ? " · No " + x.inv.no : ""), color: PDF_C.G, fontSize: 8 }], fontSize: 9.5, margin: [0, 6, 0, 2] },
+        { table: { headerRows: 1, dontBreakRows: true, widths: ["*", 70, 80], body: [[hd("Kalem"), hd("Miktar", "right"), hd("Tutar (KDV hariç)", "right")],
+          ...x.ls.map(l => [{ text: l.raw || "—", fontSize: 8.5 }, { text: num(l.qty) ? nf(num(l.qty), 2) + " " + (l.unit || "") : "", fontSize: 8, alignment: "right", color: PDF_C.G }, { text: pdfTL(num(l.total)), fontSize: 8.5, alignment: "right" }]),
+          [{ text: "Fatura toplamı (stok dışı)", bold: true, fontSize: 8.5 }, "", { text: pdfTL(x.tot), bold: true, fontSize: 8.5, alignment: "right" }]] }, layout: pdfTblLayout }])]; });
+  return pdfFrame("Stok Dışı Kalemler", "Faturalarda stok dışı işaretlenen kalemler (hizmet, poşet, komisyon vb.), ay ay ve fatura fatura. Tutarlar KDV hariç.", content, "Stok Dışı Kalemler " + today());
+}
 function viewInvoices() {
   const canAdd = S.canWrite;
   return `
@@ -1538,6 +1571,7 @@ function viewInvoices() {
   ${canAdd ? `<div class="big-cta" data-act="photo" role="button" tabindex="0">${ICON.cam}<b>Fatura fotoğrafı çek</b><span>${S.canOCR ? `Kalemleri Claude okur, kayıtlı ürünlerle eşler. Çok sayfalıysa en fazla ${S.maxImgs} fotoğrafı birlikte seçin.` : "Bu cihazda otomatik okuma kapalı; fotoğrafı ekleyip kalemleri elle girebilirsiniz."}</span></div>
   <div style="margin-top:8px;text-align:center"><button class="btn ghost small" data-act="manualInvoice">Fotoğrafsız elle gir</button></div>` : `<div class="notice info">Sadece görüntüleme yetkiniz var. Fatura yüklemek için yöneticiden "Katkıda bulunan" yetkisi isteyin.</div>`}
   ${S.isManager ? `<button class="row" data-act="aliases" style="margin-top:12px;width:100%"><div class="main"><div class="t">Fatura eşleştirmeleri</div><div class="s">Faturadaki ad → stoktaki ürün · ne geldi, stoğa ne girdi</div></div><div class="end num">${S.aliases.length} ›</div></button>` : ""}
+  ${S.isManager ? `<button class="row" data-act="skipLines" style="margin-top:8px;width:100%"><div class="main"><div class="t">Stok dışı kalemler</div><div class="s">Stok dışı işaretlenen kalemler · ay ay, fatura fatura</div></div><div class="end">›</div></button>` : ""}
   <div class="searchbar" style="margin-top:14px"><input type="search" id="invq" placeholder="Fatura ara: firma, fatura no, tarih, ürün…" value="${esc(S.invQ)}" aria-label="Fatura ara" autocomplete="off"></div>
   <div id="inv-lists"></div>`;
 }
