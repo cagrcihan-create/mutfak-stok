@@ -223,7 +223,7 @@ button.tile:hover{border-color:var(--muted)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
-const APP_VERSION = "2026-12-29-2";
+const APP_VERSION = "2026-12-29-3";
 /* ---------- BAĞIMSIZ SÜRÜM: Supabase üzerinden çalışan "claude.use" katmanı ---------- */
 window.SB_STANDALONE = true;
 const SB_URL = "https://sxgwvubmdbworuyknipa.supabase.co";
@@ -1227,7 +1227,7 @@ function viewMonth() {
     ${platformCardHTML(m)}
     ${sec("Satışlar", sDocs.length ? sDocs.length + " rapor" + (pnl.lastDate ? " · " + dateTR(pnl.lastDate) + "'e kadar" : "") : "", pnl.has ? kvr("Ciro (KDV dahil)", money(pnl.ciro)) + (() => { const cs = {}; for (const x of sDocs) { const c = saleCh(x); cs[c] = (cs[c] || 0) + (x.items || []).reduce((a, i) => a + (num(i.amount) || num(i.count) * num(recById(i.recipeId)?.price)), 0); } const ks = Object.keys(cs); return ks.length > 1 ? ks.sort((a, b) => cs[b] - cs[a]).map(c => kvr(`<span class="muted">· ${esc(c)}</span>`, `<span style="font-weight:500">${money(cs[c])}</span> <span class="small muted">%${nf(pnl.ciro ? cs[c] / pnl.ciro * 100 : 0, 1)}</span>`)).join("") : ""; })() + kvr("Net satış (KDV'siz)", money(pnl.net)) + kvr("Satılan ürün", nf(adet, 0) + " adet") + `<h4 style="margin:10px 0 2px">En çok ciro yapanlar</h4>` + topSale.map(r => { const mg = r.net > 0 ? (r.net - (r.cost || 0)) / r.net * 100 : 0; return kvr(`${esc(r.name)} <span class="small muted">· ${nf(r.count, 0)} adet</span> <span class="small" style="color:var(--${marginCls(mg)})">· marj %${nf(mg, 0)}${r.est ? " (tahmini)" : ""}</span>`, money(r.ciro)); }).join("") + `<button class="btn" data-act="gPnlItems" style="width:100%;margin-top:8px">Tüm ürünler: maliyet ve kâr</button>` : `<p class="muted small" style="margin:0">Bu ay için satış raporu girilmedi.</p>`)}
     ${sec("Tüketim", "reçeteye göre satışlardan düşen", (consRows.length ? kvr("Tüketilen malzeme değeri", money(consTot)) + `<h4 style="margin:10px 0 2px">En çok tüketilenler</h4>` + consRows.slice(0, 10).map(r => kvr(`${esc(r.p.name)} <span class="small muted">· ${nf(r.q, 2)} ${esc(r.p.unit)}</span>`, r.v ? money(r.v) : "—")).join("") : `<p class="muted small" style="margin:0">${noStockSales ? "Bu ayın satışları stoktan düşülmedi; tüketim hesaplanmadı." : "Bu ay stoktan düşülen satış yok."}</p>`) + `<button class="btn primary" data-act="consMonths" style="width:100%;margin-top:8px">Malzeme tüketimi · ay ay ve gelecek ay ihtiyacı</button>`)}
-    ${sec("Faturalar", mr.n + " fatura", kvr("Stoğa giren alım", money(mr.stock)) + (mr.free ? kvr("Faturasız giriş", money(mr.free)) : "") + kvr("Stok dışı (hizmet, kira vb.)", money(mr.other)) + (Object.keys(mr.sup).length ? `<h4 style="margin:10px 0 2px">Tedarikçiler</h4>` + top(mr.sup, 8).map(([k, v]) => kvr(esc(k), money(v))).join("") : "") + (Object.keys(mr.cat).length ? `<h4 style="margin:10px 0 2px">Kategoriler</h4>` + top(mr.cat, 8).map(([k, v]) => kvr(esc(k), money(v))).join("") : "") + `<button class="btn" data-act="aInv" style="width:100%;margin-top:8px">Bu ayın faturalarını aç</button><button class="btn primary" data-act="purMonths" style="width:100%;margin-top:8px">Alımlar · ay ay ürün bazında</button>`)}
+    ${sec("Faturalar", mr.n + " fatura", kvr("Stoğa giren alım", money(mr.stock)) + (mr.free ? kvr("Faturasız giriş", money(mr.free)) : "") + kvr("Stok dışı (hizmet, kira vb.)", money(mr.other)) + (Object.keys(mr.sup).length ? `<h4 style="margin:10px 0 2px">Tedarikçiler</h4>` + top(mr.sup, 8).map(([k, v]) => kvr(esc(k), money(v))).join("") : "") + (Object.keys(mr.cat).length ? `<h4 style="margin:10px 0 2px">Kategoriler</h4>` + top(mr.cat, 8).map(([k, v]) => kvr(esc(k), money(v))).join("") : "") + `<button class="btn" data-act="aInv" style="width:100%;margin-top:8px">Bu ayın faturalarını aç</button><button class="btn primary" data-act="purMonths" style="width:100%;margin-top:8px">Alımlar · ay ay ürün bazında</button>${S.isManager ? `<button class="btn primary" data-act="skipLines" data-m="${m}" style="width:100%;margin-top:8px">Stok dışı kalemler · ay ay, fatura fatura</button>` : ""}`)}
     ${sec("Giderler", "", gTop.length ? gTop.map(([c, x]) => kvr(esc(c), money(x.total))).join("") + kvr("<b>Toplam</b>", money(gst.total)) + (gst.kdv ? kvr("İndirilecek KDV", "−" + money(gst.kdv), { col: "ok" }) : "") + `<button class="btn" data-act="aGider" style="width:100%;margin-top:8px">Gider sekmesine git</button>` : `<p class="muted small" style="margin:0">Gider yok.</p>`)}
     ${sec("Sayım ve fire", "", (cnt.length ? kvr(`Sayım <span class="small muted">· ${cntDays.map(dateTR).join(", ")} · ${cnt.length} ürün</span>`, "") + kvr("Eksik çıkan", money(cntMinus), { col: "bad" }) + kvr("Fazla çıkan", money(cntPlus)) + `<button class="btn" data-act="aCount" style="width:100%;margin:6px 0 4px">Sayım fark raporu</button>` : `<p class="muted small" style="margin:0 0 6px">Bu ay sayım yapılmadı.</p>`) + kvr(`Fire <span class="small muted">· ${fire.length} kayıt</span>`, fire.length ? money(fireV) : "—", { col: fire.length ? "bad" : null }) + (free.length ? kvr(`Faturasız stok girişi <span class="small muted">· ${free.length} kayıt</span>`, money(free.reduce((a, x) => a + num(x.total), 0))) : ""))}
     ${sec("Stok", "", kvr(m === today().slice(0, 7) ? "Şu anki stok değeri" : "Ay sonu stok değeri", money(mr.value)) + (prevR ? kvr("Önceki ay sonu", money(prevR.value)) : "") + `<button class="btn" data-act="monthly" style="width:100%;margin-top:8px">Aylık stok ve alım geçmişi</button>`)}`;
@@ -1496,7 +1496,7 @@ const ACTIONS = {
   priceRises: () => priceRisesSheet(),
   stockPdf: () => stockPdfPreview(),
   brands: () => brandSheet(),
-  skipLines: () => skipSheet(),
+  skipLines: a => skipSheet(a?.dataset?.m),
   recipePdf: () => recipePdfPreview(),
   monthly: () => monthlySheet(),
   sMPrev: () => { const ms = [...new Set([today().slice(0, 7), ...S.sales.map(x => mKey(x.date))])].sort(); const i = ms.indexOf(S.sMonth); if (i > 0) { S.sMonth = ms[i - 1]; S.sMAll = false; render(); } },
@@ -1539,8 +1539,8 @@ function skipData() {
   for (const m in by) by[m].sort((a, b) => String(b.inv.date).localeCompare(String(a.inv.date)));
   return by;
 }
-function skipSheet() {
-  const by = skipData(); const months = Object.keys(by).sort().reverse(); const st = { m: months[0] || null };
+function skipSheet(m0) {
+  const by = skipData(); const months = Object.keys(by).sort().reverse(); const st = { m: months.includes(m0) ? m0 : months[0] || null };
   openSheet("Stok dışı kalemler", (b, f) => {
     if (!months.length) { b.innerHTML = `<div class="card empty">Stok dışı işaretlenmiş fatura kalemi yok.</div>`; f.innerHTML = ""; return; }
     const L = by[st.m] || []; const tot = L.reduce((a, x) => a + x.tot, 0); const n = L.reduce((a, x) => a + x.ls.length, 0);
