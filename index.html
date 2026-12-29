@@ -223,7 +223,7 @@ button.tile:hover{border-color:var(--muted)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
-const APP_VERSION = "2026-12-29-3";
+const APP_VERSION = "2026-12-29-4";
 /* ---------- BAĞIMSIZ SÜRÜM: Supabase üzerinden çalışan "claude.use" katmanı ---------- */
 window.SB_STANDALONE = true;
 const SB_URL = "https://sxgwvubmdbworuyknipa.supabase.co";
@@ -459,7 +459,7 @@ function recipeCost(r, sm) {
 const GCATS = ["Kira", "Personel maaşı", "SSK / SGK", "Banka komisyonu", "Elektrik", "Su", "Doğalgaz", "Araç kiralama", "Benzin", "İletişim", "Komisyon", "Tamir / bakım", "Temizlik", "Reklam / sosyal medya", "Personel (prim, avans, yemek)", "Diğer"];
 const G_START = "2026-11"; // sabit giderlerin ve ay listesinin başladığı ay
 const G_AUTO = [ // tedarikçi adından otomatik gider türü (Tedarikçiler ekranından değiştirilebilir)
-  ["Elektrik", /elektrik|enerjisa|aydem|gediz|uedaş|toroslar|epsaş|ck enerji/],
+  ["Elektrik", /enerjisa|aydem|gediz|uedaş|toroslar|epsaş|ck enerji|elektrik dağıtım|elektrik perakende|elektrik enerjisi/],
   ["Doğalgaz", /doğalgaz|dogalgaz|igdaş|başkentgaz|enerya|gaz dağıtım/],
   ["Su", /\baski\b|\biski\b|su ve kanalizasyon|izsu|buski|meski/],
   ["Araç kiralama", /araç kir|arac kir|oto kira|rent a car|zeplin/],
@@ -1532,9 +1532,10 @@ function invHay(i) {
   return norm([i.supplier, i.no, i.date, dateTR(i.date), i.date ? i.date.slice(0, 7) : "", i.date ? monthName(i.date.slice(0, 7)) : "",
     ...lines.map(l => l.raw), ...lines.map(l => prodById(l.productId)?.name || ""), nf(i.total, 2), String(Math.round(num(i.total)))].join(" "));
 }
+const SKIP_FIXED = ["Kira", "Elektrik", "Doğalgaz", "Su"];
 function skipData() {
   const by = {};
-  for (const i of S.invoices) { if (i.status === "bekliyor" || !i.date) continue; const ls = (i.lines || []).filter(l => l.productId === "__skip"); if (!ls.length) continue;
+  for (const i of S.invoices) { if (i.status === "bekliyor" || !i.date || SKIP_FIXED.includes(gInvCat(i))) continue; const ls = (i.lines || []).filter(l => l.productId === "__skip"); if (!ls.length) continue;
     const m = i.date.slice(0, 7); (by[m] = by[m] || []).push({ inv: i, ls, tot: ls.reduce((a, l) => a + num(l.total), 0) }); }
   for (const m in by) by[m].sort((a, b) => String(b.inv.date).localeCompare(String(a.inv.date)));
   return by;
@@ -1546,6 +1547,7 @@ function skipSheet(m0) {
     const L = by[st.m] || []; const tot = L.reduce((a, x) => a + x.tot, 0); const n = L.reduce((a, x) => a + x.ls.length, 0);
     b.innerHTML = `<div class="chips" style="margin-top:0" role="group">${months.map(m => `<button class="chip" data-skm="${m}" aria-pressed="${m === st.m}">${monthName(m)}</button>`).join("")}</div>
       <div class="strip"><div class="tile"><div class="k">Toplam (KDV hariç)</div><div class="v">${money(tot)}</div></div><div class="tile"><div class="k">Kalem</div><div class="v">${n}</div><div class="sub">${L.length} fatura</div></div></div>
+      <p class="small muted" style="margin:0 0 8px">Kira, elektrik, doğalgaz ve su faturaları burada yok: genel gider olarak Gider sekmesinde.</p>
       <div class="list">${L.map(x => `<button class="row" data-inv="${x.inv.id}" style="display:block;text-align:left"><div class="hstack" style="justify-content:space-between;gap:8px"><b style="overflow-wrap:anywhere">${esc(x.inv.supplier || "Tedarikçi yok")}</b><span class="num">${money(x.tot)}</span></div>
         <div class="small muted">${dateTR(x.inv.date)}${x.inv.no ? " · No " + esc(x.inv.no) : ""}</div>
         ${x.ls.map(l => `<div class="kvr small" style="margin-top:4px"><span style="overflow-wrap:anywhere">${esc(l.raw || "—")}${num(l.qty) ? ` <span class="muted">· ${nf(num(l.qty), 2)} ${esc(l.unit || "")}</span>` : ""}</span><span class="num">${money(num(l.total))}</span></div>`).join("")}</button>`).join("")}</div>`;
@@ -1562,7 +1564,7 @@ function skipPdfDoc(ms) {
         { table: { headerRows: 1, dontBreakRows: true, widths: ["*", 70, 80], body: [[hd("Kalem"), hd("Miktar", "right"), hd("Tutar (KDV hariç)", "right")],
           ...x.ls.map(l => [{ text: l.raw || "—", fontSize: 8.5 }, { text: num(l.qty) ? nf(num(l.qty), 2) + " " + (l.unit || "") : "", fontSize: 8, alignment: "right", color: PDF_C.G }, { text: pdfTL(num(l.total)), fontSize: 8.5, alignment: "right" }]),
           [{ text: "Fatura toplamı (stok dışı)", bold: true, fontSize: 8.5 }, "", { text: pdfTL(x.tot), bold: true, fontSize: 8.5, alignment: "right" }]] }, layout: pdfTblLayout }])]; });
-  return pdfFrame("Stok Dışı Kalemler", "Faturalarda stok dışı işaretlenen kalemler (hizmet, poşet, komisyon vb.), ay ay ve fatura fatura. Tutarlar KDV hariç.", content, "Stok Dışı Kalemler " + today());
+  return pdfFrame("Stok Dışı Kalemler", "Faturalarda stok dışı işaretlenen kalemler (hizmet, poşet, komisyon vb.), ay ay ve fatura fatura. Kira, elektrik, doğalgaz ve su faturaları genel gider olarak sayıldığı için dahil değil. Tutarlar KDV hariç.", content, "Stok Dışı Kalemler " + today());
 }
 function viewInvoices() {
   const canAdd = S.canWrite;
