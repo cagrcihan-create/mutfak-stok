@@ -223,7 +223,7 @@ button.tile:hover{border-color:var(--muted)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
-const APP_VERSION = "2026-12-22-2";
+const APP_VERSION = "2026-12-29-1";
 /* ---------- BAĞIMSIZ SÜRÜM: Supabase üzerinden çalışan "claude.use" katmanı ---------- */
 window.SB_STANDALONE = true;
 const SB_URL = "https://sxgwvubmdbworuyknipa.supabase.co";
@@ -537,6 +537,30 @@ function gMonthStats(m, depth = 0) {
   const kdv = Object.values(cats).reduce((a, x) => a + x.items.reduce((s, i) => s + num(i.kdv), 0), 0);
   return { m, cats, total, fixed, inv: total - fixed, kdv };
 }
+const CARI_FROM = "2026-12-01";
+const PAY_M = { nakit: "Nakit", banka: "Banka", kart: "Kart", cek: "Çek" };
+function paySection(m) {
+  const ps = S.giderler.filter(g => g.type === "odeme" && String(g.date || "").slice(0, 7) === m).sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0));
+  const tot = ps.reduce((a, g) => a + num(g.amount), 0); const by = {}; ps.forEach(g => by[g.method || "nakit"] = (by[g.method || "nakit"] || 0) + num(g.amount));
+  return `<div class="section-h"><h2>Ödemeler</h2><button class="btn" data-act="gCari">Cari durum</button></div>
+    ${ps.length ? `<div class="strip"><div class="tile"><div class="k">Ödenen</div><div class="v">${money(tot)}</div><div class="sub">${ps.length} ödeme</div></div>${Object.entries(by).map(([k, v]) => `<div class="tile"><div class="k">${PAY_M[k] || esc(k)}</div><div class="v">${money(v)}</div></div>`).join("")}</div>
+    <div class="list">${ps.map(g => `<div class="row" style="cursor:default"><div class="main"><div class="t" style="overflow-wrap:anywhere">${esc(g.to)}</div><div class="s">${dateTR(g.date)} · ${PAY_M[g.method] || esc(g.method || "")}${g.note ? " · " + esc(g.note) : ""}</div></div><div class="end num">${money(num(g.amount))}</div></div>`).join("")}</div>`
+    : `<div class="card empty">Bu ay kayıtlı ödeme yok. Ödemelerinizi Claude'a söyleyin, buraya işlensin.</div>`}`;
+}
+function cariSheet() {
+  openSheet("Cari durum", (b, f) => {
+    const rows = {}; const get = (k, n) => rows[k] || (rows[k] = { name: n, inv: 0, paid: 0, n: 0 });
+    for (const i of S.invoices) { if (!i.date || i.date < CARI_FROM || !i.supplier) continue; const r = get(supKey(i.supplier), i.supplier); r.inv += num(i.grand) > 0 ? num(i.grand) : num(i.total); }
+    for (const g of S.giderler) { if (g.type !== "odeme") continue; const k = g.supNorm || supKey(g.to); const r = get(k, rows[k]?.name || g.to); r.paid += num(g.amount); r.n++; }
+    const list = Object.values(rows).filter(r => r.paid > 0).sort((a, c) => (c.inv - c.paid) - (a.inv - a.paid));
+    const tI = list.reduce((a, r) => a + r.inv, 0), tP = list.reduce((a, r) => a + r.paid, 0);
+    b.innerHTML = `<p class="small muted" style="margin-top:0">Ödeme yapılan tedarikçiler: ${dateTR(CARI_FROM)}'den bu yana gelen faturalar (KDV dahil) ve yapılan ödemeler. Bu tarihten önceki borç veya ödemeler hesaba katılmaz.</p>
+      ${list.length ? `<div class="strip"><div class="tile"><div class="k">Fatura</div><div class="v">${money(tI)}</div></div><div class="tile"><div class="k">Ödenen</div><div class="v">${money(tP)}</div></div><div class="tile"><div class="k">Kalan</div><div class="v">${money(tI - tP)}</div></div></div>
+      <div class="list">${list.map(r => { const k = r.inv - r.paid; return `<div class="row" style="cursor:default;display:block"><div class="hstack" style="justify-content:space-between;gap:8px"><b style="overflow-wrap:anywhere">${esc(r.name)}</b><span class="num" style="font-weight:700;color:${k > 0.5 ? "var(--warn)" : "var(--ok)"}">${k > 0.5 ? money(k) + " borç" : k < -0.5 ? money(-k) + " fazla ödeme" : "Kapandı"}</span></div><div class="small muted">Fatura ${money(r.inv)} · Ödenen ${money(r.paid)} (${r.n} ödeme)</div></div>`; }).join("")}</div>`
+      : `<div class="card empty">Henüz ödeme kaydı yok.</div>`}`;
+    f.innerHTML = "";
+  });
+}
 function viewExpenses() {
   if (!S.isManager) return `<div class="card empty">Genel giderleri yalnızca yönetici görebilir.</div>`;
   if (!S.loaded.giderler) return `<div class="card empty">Giderler yükleniyor…</div>`;
@@ -574,6 +598,7 @@ function viewExpenses() {
     <div class="list">${G_UTIL.flatMap(c => { const sl = gUtilSlots(c, S.gMonth);
       if (!sl.length) return [`<button class="row" data-act="gUtil" data-c="${c}"><div class="main"><div class="t">${c}</div><div class="s">Bu ayın faturası</div></div><div class="end"><span class="pill warn">Henüz gelmedi</span></div></button>`];
       return sl.map(x => `<button class="row" data-act="gUtil" data-c="${c}"><div class="main"><div class="t">${esc(x.label)}</div><div class="s">${x.kind === "fatura" ? `Geldi · ${dateTR(x.date)}` : x.kind === "elle" ? "Geldi · elle girildi" : x.kind === "tahmini" ? `Gelmedi · ${monthName(x.from)} tutarı kullanılıyor` : "Gelmedi"}</div></div><div class="end">${x.kind === "yok" ? `<span class="pill warn">Henüz gelmedi</span>` : `<div class="num">${money(x.amount)}</div>${x.kind === "tahmini" ? `<span class="pill warn">Gelmedi · tahmini</span>` : `<span class="pill ok">Geldi</span>`}`}</div></button>`); }).join("")}</div>
+    ${paySection(S.gMonth)}
     <div class="section-h"><h2>Gider türleri</h2></div>
     ${catRows ? `<div class="card" style="overflow:hidden">${catRows}</div>` : `<div class="card empty">Bu ay için gider yok.</div>`}
     <div class="section-h"><h2>Sabit giderler</h2><button class="btn" data-act="gFixed">+ Sabit gider</button></div>
@@ -1490,6 +1515,7 @@ const ACTIONS = {
   gGo: a => { S.gMonth = a.dataset.m; S.gOpen = null; render(); window.scrollTo(0, 0); },
   gCat: a => { S.gOpen = S.gOpen === a.dataset.c ? null : a.dataset.c; render(); },
   gAdd: a => gAddSheet(a?.dataset?.id || null),
+  gCari: () => cariSheet(),
   gFixed: a => gFixedSheet(a?.dataset?.id || null),
   gSup: () => gSupSheet(),
   gRate: a => gRateSheet(a.dataset.id),
