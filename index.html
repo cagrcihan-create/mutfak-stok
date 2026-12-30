@@ -223,7 +223,7 @@ button.tile:hover{border-color:var(--muted)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
-const APP_VERSION = "2026-12-30-1";
+const APP_VERSION = "2026-12-30-2";
 /* ---------- BAĞIMSIZ SÜRÜM: Supabase üzerinden çalışan "claude.use" katmanı ---------- */
 window.SB_STANDALONE = true;
 const SB_URL = "https://sxgwvubmdbworuyknipa.supabase.co";
@@ -2706,12 +2706,12 @@ function pdfFrame(title, sub, content, info) {
     footer: (cur, cnt) => ({ columns: [{ text: "Mutfak Stok · " + stamp, fontSize: 8, color: PDF_C.G }, { text: cur + " / " + cnt, alignment: "right", fontSize: 8, color: PDF_C.G }], margin: [36, 16, 36, 0] }) };
 }
 // Sayım formu: elle doldurmak ya da girilenleri görmek için
-function countPdfDoc(keys, vals) {
+function countPdfDoc(keys, vals, sec) {
   const sm = stockMap(); const { g, val, track } = countGroups(sm); const mgr = S.isManager;
   const H = (t, al) => ({ text: t, bold: true, fontSize: 8.5, color: PDF_C.GREEN, alignment: al || "left" });
   const content = []; let totMinus = 0, totPlus = 0, nC = 0;
   for (const k of keys) {
-    let list = track.filter(p => g[p.id] === k);
+    let list = track.filter(p => g[p.id] === k && (!sec || prodSection(p) === sec));
     list.sort(k === "A" ? (x, y) => val[y.id] - val[x.id] : (x, y) => String(x.category || "").localeCompare(String(y.category || ""), "tr") || x.name.localeCompare(y.name, "tr"));
     if (!list.length) continue;
     const body = [[H("Ürün"), H("Son sayım / başlangıç", "right"), H("+ Gelen", "right"), H("− Satışa göre", "right"), H("Olması gereken", "right"), H("Sayılan", "right"), H("Fark", "right")]];
@@ -2735,7 +2735,7 @@ function countPdfDoc(keys, vals) {
   }
   const sub = "Olması gereken = son sayım (yoksa başlangıç) + gelen faturalar − reçeteye göre satışlardan düşen ± fire/elle giriş. " + (nC ? "" : "Sayılan sütununu rafta doldurup sonra uygulamaya girin.");
   if (nC && mgr) content.unshift({ columns: [{ text: [{ text: "Sayılan ürün: ", color: PDF_C.G }, { text: String(nC), bold: true }] }, { text: [{ text: "Eksik: ", color: PDF_C.G }, { text: pdfTL(totMinus), bold: true, color: PDF_C.RED }] }, { text: [{ text: "Fazla: ", color: PDF_C.G }, { text: pdfTL(totPlus), bold: true }] }], margin: [0, 0, 0, 8] });
-  return pdfFrame("Stok Sayımı", sub, content, "Stok Sayımı " + today());
+  return pdfFrame(sec ? "Stok Sayımı · " + sec : "Stok Sayımı", sub, content, "Stok Sayımı " + (sec ? sec + " " : "") + today());
 }
 function countReportPdfDoc(rows) {
   const H = (t, al) => ({ text: t, bold: true, fontSize: 8.5, color: PDF_C.GREEN, alignment: al || "left" });
@@ -3497,7 +3497,7 @@ function countSheet() {
     const updFoot = () => { const n = Object.values(vals).filter(v => String(v).trim() !== "").length; const sb = $("#c-s", f); if (sb) sb.textContent = n ? `Sayımı kaydet (${n} ürün)` : "Sayımı kaydet"; };
     f.innerHTML = `<button class="btn primary" id="c-s">Sayımı kaydet</button><button class="btn" id="c-p">PDF</button><button class="btn" id="c-r">Son rapor</button>`; updFoot();
     $("#c-r", f).onclick = () => countReportSheet(null);
-    $("#c-p", f).onclick = () => { const snap = { ...vals }; const cur = toks.length ? "A" : st.tab; pdfPreview("Sayım PDF", m => countPdfDoc(m === "all" || cur === "T" ? ["A", "B", "C", "S"] : [cur], snap), m => (m === "all" || cur === "T" ? "Stok-Sayimi-Tumu-" : "Stok-Sayimi-" + ({ A: "En-Degerli", B: "Orta", C: "Dusuk", S: "Baharat-Sebze" })[cur] + "-") + today() + ".pdf", cur === "T" ? null : { modes: [["one", CG_LABEL[cur]], ["all", "Tüm gruplar"]] }); };
+    $("#c-p", f).onclick = () => { const snap = { ...vals }; const cur = toks.length ? "A" : st.tab; const sec = st.sec; const secF = sec ? ({ Mutfak: "Mutfak", Pastane: "Pastane", Bar: "Bar", Depo: "Depo" })[sec] + "-" : ""; pdfPreview(sec ? "Sayım PDF · " + sec : "Sayım PDF", m => countPdfDoc(m === "all" || cur === "T" ? ["A", "B", "C", "S"] : [cur], snap, sec), m => (m === "all" || cur === "T" ? "Stok-Sayimi-" + secF + "Tumu-" : "Stok-Sayimi-" + secF + ({ A: "En-Degerli", B: "Orta", C: "Dusuk", S: "Baharat-Sebze" })[cur] + "-") + today() + ".pdf", cur === "T" ? null : { modes: [["one", CG_LABEL[cur]], ["all", "Tüm gruplar"]] }); };
     $("#c-s", f).onclick = async e => {
       const btn = e.currentTarget; const sm2 = stockMap(); const ents = Object.entries(vals).filter(([, v]) => String(v).trim() !== "");
       if (!ents.length) { toast("En az bir ürün için sayım girin."); return; }
