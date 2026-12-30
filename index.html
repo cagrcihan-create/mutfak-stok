@@ -223,7 +223,7 @@ button.tile:hover{border-color:var(--muted)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
-const APP_VERSION = "2026-12-29-5";
+const APP_VERSION = "2026-12-30-1";
 /* ---------- BAĞIMSIZ SÜRÜM: Supabase üzerinden çalışan "claude.use" katmanı ---------- */
 window.SB_STANDALONE = true;
 const SB_URL = "https://sxgwvubmdbworuyknipa.supabase.co";
@@ -3450,20 +3450,23 @@ function countFlow(pid) {
   for (const a of S.adjustments) { if (a.productId !== pid || a.type === "sayim" || (a.createdAt || 0) <= t0) continue; other += num(a.qty); }
   return { cnt, inQ, sale, other };
 }
+const SECS = ["Mutfak", "Pastane", "Bar", "Depo"];
+function prodSection(p) { if (p.section) return p.section; const c = p.category || ""; if (c === "Pastane") return "Pastane"; if (["İçecek", "Şurup", "İçecek Malzemesi", "Çay", "Kahve", "Kahve Sosları"].includes(c)) return "Bar"; if (c === "Sarf Malzeme") return "Depo"; return "Mutfak"; }
 function countSheet() {
-  const vals = {}; const st = { tab: "A", q: "" };
+  const vals = {}; const st = { tab: "A", q: "", sec: "" };
   openSheet("Stok sayımı", (b, f) => {
     const sm = stockMap(); const { g, val, track } = countGroups(sm);
-    const by = { A: [], B: [], C: [], S: [] }; track.forEach(p => by[g[p.id]]?.push(p));
-    by.A.sort((x, y) => val[y.id] - val[x.id]); by.T = [...track].sort((x, y) => String(x.category || "Diğer").localeCompare(String(y.category || "Diğer"), "tr") || x.name.localeCompare(y.name, "tr")); ["B", "C", "S"].forEach(k => by[k].sort((x, y) => String(x.category || "").localeCompare(String(y.category || ""), "tr") || x.name.localeCompare(y.name, "tr")));
+    const trk = track.filter(p => !st.sec || prodSection(p) === st.sec);
+    const by = { A: [], B: [], C: [], S: [] }; trk.forEach(p => by[g[p.id]]?.push(p));
+    by.A.sort((x, y) => val[y.id] - val[x.id]); by.T = [...trk].sort((x, y) => String(x.category || "Diğer").localeCompare(String(y.category || "Diğer"), "tr") || x.name.localeCompare(y.name, "tr")); ["B", "C", "S"].forEach(k => by[k].sort((x, y) => String(x.category || "").localeCompare(String(y.category || ""), "tr") || x.name.localeCompare(y.name, "tr")));
     const done = k => by[k].filter(p => String(vals[p.id] ?? "").trim() !== "").length;
     const toks = norm(st.q).split(" ").filter(Boolean);
-    const list = toks.length ? track.filter(p => toks.every(t => norm(p.name + " " + (p.category || "")).includes(t))) : by[st.tab];
+    const list = toks.length ? trk.filter(p => toks.every(t => norm(p.name + " " + (p.category || "")).includes(t))) : by[st.tab];
     const row = p => {
       const s = sm[p.id] || {}; const sys = num(s.qty); const fl = countFlow(p.id); const start = sys - fl.inQ + fl.sale - fl.other; const pr = num(s.avg);
       const v = vals[p.id]; const has = String(v ?? "").trim() !== ""; const diff = has ? num(v) - sys : 0;
       return `<div class="cnt-r" data-cr="${p.id}">
-        <div class="cnt-h"><div><div class="t">${esc(p.name)}</div><div class="s muted">${esc(p.category || "")}${val[p.id] ? ` · ayda ~${money(Math.round(val[p.id]))}` : ""}</div></div>
+        <div class="cnt-h"><div><div class="t">${esc(p.name)}</div><div class="s muted">${esc(prodSection(p))} · ${esc(p.category || "")}${val[p.id] ? ` · ayda ~${money(Math.round(val[p.id]))}` : ""}</div></div>
           <div class="cnt-in"><input type="text" inputmode="decimal" data-cp="${p.id}" id="cp-${p.id}" value="${esc(v ?? "")}" placeholder="sayılan" aria-label="${esc(p.name)} sayılan"><span class="small muted">${esc(p.unit)}</span></div></div>
         <div class="cnt-f small">
           <span>${fl.cnt ? `Son sayım ${dateTR(fl.cnt.date)}` : "Başlangıç"}: <b>${nf(start, 3)}</b></span>
@@ -3474,10 +3477,12 @@ function countSheet() {
         </div>
         <div class="cnt-d small" id="cd-${p.id}">${has ? diffTxt(diff, p.unit, pr) : ""}</div>
         ${S.isManager ? `<div class="cnt-g small muted">Grup: ${["A", "B", "C", "S"].map(k => `<button type="button" class="cg ${g[p.id] === k ? "on" : ""}" data-cg="${p.id}" data-k="${k}" aria-pressed="${g[p.id] === k}">${k === "S" ? "Baharat/Sebze" : k === "A" ? "En değerli" : k === "B" ? "Orta" : "Düşük"}</button>`).join("")}</div>` : ""}
+        ${S.isManager ? `<div class="cnt-g small muted">Bölüm: ${SECS.map(k => `<button type="button" class="cg ${prodSection(p) === k ? "on" : ""}" data-cs="${p.id}" data-k="${k}" aria-pressed="${prodSection(p) === k}">${k}</button>`).join("")}</div>` : ""}
       </div>`;
     };
     b.innerHTML = `<p class="muted small" style="margin-top:0">Rafta saydığınızı girin. "Olması gereken" = son sayım + gelen faturalar − reçeteye göre satışlardan düşen. Fark, fire ya da reçete hatasını gösterir. Boş bıraktıklarınız değişmez.</p>
       <div class="chips" role="group" aria-label="Sayım grubu">${["T", "A", "B", "C", "S"].map(k => `<button class="chip" data-ct="${k}" aria-pressed="${!toks.length && st.tab === k}">${CG_LABEL[k]} <span class="muted">${done(k)}/${by[k].length}</span></button>`).join("")}</div>
+      <div class="chips" role="group" aria-label="Bölüm" style="margin-top:6px">${["", ...SECS].map(s => `<button class="chip" data-csec="${s}" aria-pressed="${st.sec === s}">${s || "Tüm bölümler"} <span class="muted">${s ? track.filter(p => prodSection(p) === s).length : track.length}</span></button>`).join("")}</div>
       <div class="searchbar" style="margin:8px 0"><input type="search" id="cnt-q" placeholder="Tüm ürünlerde ara" value="${esc(st.q)}" aria-label="Sayımda ürün ara" autocomplete="off"></div>
       ${st.tab === "A" && !toks.length ? `<p class="small muted" style="margin:0 0 6px">Haftalık sayın: son 60 günde en çok para dönen ürünler.</p>` : ""}
       <div class="cnt-list">${(st.tab === "T" && !toks.length ? list.map((p, i) => (i === 0 || (list[i - 1].category || "Diğer") !== (p.category || "Diğer") ? `<h4 style="margin:12px 0 6px;color:var(--accent)">${esc(p.category || "Diğer")}</h4>` : "") + row(p)).join("") : list.map(row).join("")) || `<div class="card empty">Ürün yok.</div>`}</div>`;
@@ -3485,6 +3490,8 @@ function countSheet() {
       if (e.target.id === "cnt-q") { st.q = e.target.value; clearTimeout(st._t); st._t = setTimeout(() => { refreshSheet(); const q = $("#cnt-q", b); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 350); } };
     b.onclick = async e => {
       const t = e.target.closest("[data-ct]"); if (t) { st.tab = t.dataset.ct; st.q = ""; refreshSheet(); return; }
+      const sc = e.target.closest("[data-csec]"); if (sc) { st.sec = sc.dataset.csec; refreshSheet(); return; }
+      const ss = e.target.closest("[data-cs]"); if (ss) { const pid = ss.dataset.cs, k = ss.dataset.k; try { await S.db.doc("products/" + pid).update({ section: k }); const p = prodById(pid); if (p) p.section = k; toast(`${p?.name || "Ürün"} → ${k}`); refreshSheet(); } catch { toast("Kaydedilemedi."); } return; }
       const c = e.target.closest("[data-cg]"); if (c) { const pid = c.dataset.cg, k = c.dataset.k; try { await S.db.doc("products/" + pid).update({ countGroup: k }); const p = prodById(pid); if (p) p.countGroup = k; toast(`${p?.name || "Ürün"} → ${CG_LABEL[k]}`); refreshSheet(); } catch { toast("Kaydedilemedi."); } }
     };
     const updFoot = () => { const n = Object.values(vals).filter(v => String(v).trim() !== "").length; const sb = $("#c-s", f); if (sb) sb.textContent = n ? `Sayımı kaydet (${n} ürün)` : "Sayımı kaydet"; };
